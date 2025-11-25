@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imobiliária Analytics</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            max-width: 400px;
+            margin: 0 auto;
+            position: relative;
+            min-height: 100vh;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .status-bar {
+            background-color: #2c3e50;
+            color: white;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        
+        .header {
+            background-color: #3498db;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background-color: #2980b9;
+            overflow-x: auto;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            color: white;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .nav-tab.active {
+            border-bottom-color: #f1c40f;
+        }
+        
+        .content {
+            padding: 15px;
+            min-height: calc(100vh - 180px);
+            background-color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .card h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 15px;
+        }
+        
+        .data-list {
+            margin-top: 15px;
+        }
+        
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .data-label {
+            font-weight: 500;
+        }
+        
+        .data-value {
+            color: #3498db;
+            font-weight: 600;
+        }
+        
+        .footer {
+            background-color: #2c3e50;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+        
+        .error {
+            background-color: #e74c3c;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .refresh-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin: 10px auto;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="status-bar">
+        <span>9:41</span>
+        <span>
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-three-quarters"></i>
+        </span>
+    </div>
+    
+    <div class="header">
+        <h1>Imobiliária Analytics</h1>
+    </div>
+    
+    <div class="nav-tabs">
+        <div class="nav-tab active" data-tab="dashboard">Dashboard</div>
+        <div class="nav-tab" data-tab="barra">Gráfico Barras</div>
+        <div class="nav-tab" data-tab="linha">Gráfico Linhas</div>
+        <div class="nav-tab" data-tab="pizza">Gráfico Pizza</div>
+    </div>
+    
+    <div class="content">
+        <div id="dashboard" class="tab-content active">
+            <div class="card">
+                <h3>Visão Geral</h3>
+                <p>Este aplicativo exibe dados de pagamentos de imóveis processados pelo backend REST.</p>
+                
+                <div class="data-list">
+                    <div class="data-item">
+                        <span class="data-label">Total de Imóveis:</span>
+                        <span class="data-value" id="total-imoveis">8</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Total de Pagamentos:</span>
+                        <span class="data-value" id="total-pagamentos">32</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">Período:</span>
+                        <span class="data-value">Nov/2024 - Abr/2025</span>
+                    </div>
+                </div>
+                
+                <button class="refresh-btn" id="refresh-data">
+                    <i class="fas fa-sync-alt"></i> Atualizar Dados
+                </button>
+            </div>
+            
+            <div class="card">
+                <h3>Resumo dos Gráficos</h3>
+                <p>Use as abas acima para visualizar os diferentes tipos de gráficos:</p>
+                <ul style="padding-left: 20px; margin-top: 10px;">
+                    <li><strong>Barras:</strong> Soma de pagamentos por imóvel</li>
+                    <li><strong>Linhas:</strong> Total de pagamentos por mês/ano</li>
+                    <li><strong>Pizza:</strong> Percentual de vendas por tipo de imóvel</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div id="barra" class="tab-content">
+            <div class="card">
+                <h3>Pagamentos por Imóvel</h3>
+                <p>Valor total recebido por cada imóvel</p>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+                <div class="loading" id="bar-loading">Carregando dados...</div>
+                <div class="error" id="bar-error" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <div id="linha" class="tab-content">
+            <div class="card">
+                <h3>Pagamentos por Mês</h3>
+                <p>Evolução dos recebimentos ao longo do tempo</p>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+                <div class="loading" id="line-loading">Carregando dados...</div>
+                <div class="error" id="line-error" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <div id="pizza" class="tab-content">
+            <div class="card">
+                <h3>Pagamentos por Tipo de Imóvel</h3>
+                <p>Distribuição percentual dos pagamentos</p>
+                <div class="chart-container">
+                    <canvas id="pieChart"></canvas>
+                </div>
+                <div class="loading" id="pie-loading">Carregando dados...</div>
+                <div class="error" id="pie-error" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Desenvolvido por Wesley Silva Melo e Melo</p>
+    </div>
+
+    <script>
+        // Dados simulados baseados no documento
+        const barData = [
+            { id_imovel: 1, total_pagamentos: 22850.00 },
+            { id_imovel: 2, total_pagamentos: 19200.00 },
+            { id_imovel: 8, total_pagamentos: 16200.00 },
+            { id_imovel: 5, total_pagamentos: 16050.00 },
+            { id_imovel: 6, total_pagamentos: 15200.00 },
+            { id_imovel: 3, total_pagamentos: 12700.00 },
+            { id_imovel: 7, total_pagamentos: 8250.00 },
+            { id_imovel: 4, total_pagamentos: 3700.00 }
+        ];
+        
+        const lineData = [
+            { mes_ano: "11/2024", total: 17800.00 },
+            { mes_ano: "12/2024", total: 20500.00 },
+            { mes_ano: "01/2025", total: 26000.00 },
+            { mes_ano: "02/2025", total: 19350.00 },
+            { mes_ano: "03/2025", total: 15450.00 },
+            { mes_ano: "04/2025", total: 15050.00 }
+        ];
+        
+        const pieData = [
+            { tipo_imovel: "Apartamento", percentual: 34.38 },
+            { tipo_imovel: "Casa", percentual: 21.88 },
+            { tipo_imovel: "Sala comercial", percentual: 28.12 },
+            { tipo_imovel: "Terreno", percentual: 9.38 },
+            { tipo_imovel: "Galpão", percentual: 6.25 }
+        ];
+        
+        // Navegação entre abas
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remover classe ativa de todas as abas
+                document.querySelectorAll('.nav-tab').forEach(t => {
+                    t.classList.remove('active');
+                });
+                
+                // Remover classe ativa de todos os conteúdos
+                document.querySelectorAll('.tab-content').forEach(c => {
+                    c.classList.remove('active');
+                });
+                
+                // Adicionar classe ativa à aba clicada
+                tab.classList.add('active');
+                
+                // Mostrar conteúdo correspondente
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                
+                // Renderizar gráfico quando a aba for ativada
+                if (tabId === 'barra') {
+                    renderBarChart();
+                } else if (tabId === 'linha') {
+                    renderLineChart();
+                } else if (tabId === 'pizza') {
+                    renderPieChart();
+                }
+            });
+        });
+        
+        // Função para simular carregamento de dados
+        function simulateLoading(chartType) {
+            const loadingEl = document.getElementById(`${chartType}-loading`);
+            const errorEl = document.getElementById(`${chartType}-error`);
+            
+            loadingEl.style.display = 'block';
+            errorEl.style.display = 'none';
+            
+            // Simular tempo de carregamento
+            setTimeout(() => {
+                loadingEl.style.display = 'none';
+            }, 1000);
+        }
+        
+        // Renderizar gráfico de barras
+        function renderBarChart() {
+            simulateLoading('bar');
+            
+            setTimeout(() => {
+                const ctx = document.getElementById('barChart').getContext('2d');
+                
+                // Destruir gráfico anterior se existir
+                if (window.barChartInstance) {
+                    window.barChartInstance.destroy();
+                }
+                
+                const labels = barData.map(item => `Imóvel ${item.id_imovel}`);
+                const data = barData.map(item => item.total_pagamentos);
+                
+                window.barChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Total de Pagamentos (R$)',
+                            data: data,
+                            backgroundColor: [
+                                'rgba(52, 152, 219, 0.7)',
+                                'rgba(46, 204, 113, 0.7)',
+                                'rgba(155, 89, 182, 0.7)',
+                                'rgba(241, 196, 15, 0.7)',
+                                'rgba(230, 126, 34, 0.7)',
+                                'rgba(231, 76, 60, 0.7)',
+                                'rgba(149, 165, 166, 0.7)',
+                                'rgba(52, 73, 94, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(52, 152, 219, 1)',
+                                'rgba(46, 204, 113, 1)',
+                                'rgba(155, 89, 182, 1)',
+                                'rgba(241, 196, 15, 1)',
+                                'rgba(230, 126, 34, 1)',
+                                'rgba(231, 76, 60, 1)',
+                                'rgba(149, 165, 166, 1)',
+                                'rgba(52, 73, 94, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'R$ ' + value.toLocaleString('pt-BR');
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'R$ ' + context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 1000);
+        }
+        
+        // Renderizar gráfico de linhas
+        function renderLineChart() {
+            simulateLoading('line');
+            
+            setTimeout(() => {
+                const ctx = document.getElementById('lineChart').getContext('2d');
+                
+                // Destruir gráfico anterior se existir
+                if (window.lineChartInstance) {
+                    window.lineChartInstance.destroy();
+                }
+                
+                const labels = lineData.map(item => item.mes_ano);
+                const data = lineData.map(item => item.total);
+                
+                window.lineChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Total de Pagamentos (R$)',
+                            data: data,
+                            backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                            borderColor: 'rgba(52, 152, 219, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return 'R$ ' + value.toLocaleString('pt-BR');
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'R$ ' + context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 1000);
+        }
+        
+        // Renderizar gráfico de pizza
+        function renderPieChart() {
+            simulateLoading('pie');
+            
+            setTimeout(() => {
+                const ctx = document.getElementById('pieChart').getContext('2d');
+                
+                // Destruir gráfico anterior se existir
+                if (window.pieChartInstance) {
+                    window.pieChartInstance.destroy();
+                }
+                
+                const labels = pieData.map(item => item.tipo_imovel);
+                const data = pieData.map(item => item.percentual);
+                
+                window.pieChartInstance = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: [
+                                'rgba(52, 152, 219, 0.7)',
+                                'rgba(46, 204, 113, 0.7)',
+                                'rgba(155, 89, 182, 0.7)',
+                                'rgba(241, 196, 15, 0.7)',
+                                'rgba(230, 126, 34, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(52, 152, 219, 1)',
+                                'rgba(46, 204, 113, 1)',
+                                'rgba(155, 89, 182, 1)',
+                                'rgba(241, 196, 15, 1)',
+                                'rgba(230, 126, 34, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.parsed + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 1000);
+        }
+        
+        // Botão de atualizar dados
+        document.getElementById('refresh-data').addEventListener('click', function() {
+            this.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i> Atualizando...';
+            
+            // Simular atualização
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-sync-alt"></i> Atualizar Dados';
+                alert('Dados atualizados com sucesso!');
+            }, 1500);
+        });
+        
+        // Inicializar gráficos ao carregar a página
+        window.onload = function() {
+            renderBarChart();
+        };
+    </script>
+</body>
+</html>
